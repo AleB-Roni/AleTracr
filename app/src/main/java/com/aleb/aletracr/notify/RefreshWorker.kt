@@ -19,6 +19,8 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val app = applicationContext as AleTracrApp
         CalorieNotification.refresh(applicationContext, app.repository)
         com.aleb.aletracr.widget.CalorieWidget.refresh(applicationContext)
+        // Partner-Tracking: share own data and fetch the partners' latest numbers.
+        runCatching { app.partners.sync() }
         return Result.success()
     }
 

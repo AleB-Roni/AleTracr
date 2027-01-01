@@ -51,8 +51,19 @@ data class UserSettings(
 
     /** Add active calories from Health Connect to the daily budget */
     val healthConnect: Boolean = false,
+
+    /** Fixed protein goal in g (e.g. from g/kg body weight); 0 = derive from [proteinPct]. */
+    val proteinGoalOverrideG: Int = 0,
+
+    // --- Partner-Tracking (shared via a private GitHub repository)
+    val userId: String = "",
+    val userName: String = "",
+    val partnerRepo: String = "",
+    val partnerToken: String = "",
+    val lastSync: Long = 0,
 ) {
-    val proteinGoalG get() = kcalGoal * proteinPct / 100.0 / 4.0
+    val proteinGoalG get() = if (proteinGoalOverrideG > 0) proteinGoalOverrideG.toDouble() else kcalGoal * proteinPct / 100.0 / 4.0
+    val partnerConfigured get() = partnerRepo.contains('/') && partnerToken.isNotBlank()
     val carbsGoalG get() = kcalGoal * carbsPct / 100.0 / 4.0
     val fatGoalG get() = kcalGoal * fatPct / 100.0 / 9.0
     val activeKey get() = if (aiProvider == AiProvider.GEMINI) geminiKey else claudeKey
@@ -79,6 +90,12 @@ class SettingsRepository(private val context: Context) {
         val fastingStart = longPreferencesKey("fasting_start")
         val fastingHours = intPreferencesKey("fasting_hours")
         val healthConnect = booleanPreferencesKey("health_connect")
+        val proteinOverride = intPreferencesKey("protein_goal_g")
+        val userId = stringPreferencesKey("user_id")
+        val userName = stringPreferencesKey("user_name")
+        val partnerRepo = stringPreferencesKey("partner_repo")
+        val partnerToken = stringPreferencesKey("partner_token")
+        val lastSync = longPreferencesKey("last_sync")
         fun reminderOn(name: String) = booleanPreferencesKey("reminder_${name}_on")
         fun reminderTime(name: String) = intPreferencesKey("reminder_${name}_time")
     }
@@ -108,6 +125,12 @@ class SettingsRepository(private val context: Context) {
             fastingStart = p[Keys.fastingStart] ?: d.fastingStart,
             fastingHours = p[Keys.fastingHours] ?: d.fastingHours,
             healthConnect = p[Keys.healthConnect] ?: d.healthConnect,
+            proteinGoalOverrideG = p[Keys.proteinOverride] ?: d.proteinGoalOverrideG,
+            userId = p[Keys.userId] ?: d.userId,
+            userName = p[Keys.userName] ?: d.userName,
+            partnerRepo = p[Keys.partnerRepo] ?: d.partnerRepo,
+            partnerToken = p[Keys.partnerToken] ?: d.partnerToken,
+            lastSync = p[Keys.lastSync] ?: d.lastSync,
         )
     }
 
@@ -128,6 +151,8 @@ class SettingsRepository(private val context: Context) {
             p[Keys.notification] = s.notificationEnabled
             p[Keys.waterReminder] = s.waterReminder
             p[Keys.healthConnect] = s.healthConnect
+            p[Keys.proteinOverride] = s.proteinGoalOverrideG
+            p[Keys.userName] = s.userName.trim()
             p.putReminder("breakfast", s.breakfastReminder)
             p.putReminder("lunch", s.lunchReminder)
             p.putReminder("dinner", s.dinnerReminder)
@@ -137,6 +162,35 @@ class SettingsRepository(private val context: Context) {
     private fun MutablePreferences.putReminder(name: String, r: Reminder) {
         this[Keys.reminderOn(name)] = r.enabled
         this[Keys.reminderTime(name)] = r.minuteOfDay
+    }
+
+    /** Stable random id for this installation (name of the own file in the share repo). */
+    suspend fun ensureUserId(): String {
+        var id = ""
+        context.dataStore.edit { p ->
+            id = p[Keys.userId] ?: java.util.UUID.randomUUID().toString().take(12).also { p[Keys.userId] = it }
+        }
+        return id
+    }
+
+    suspend fun setPartner(repo: String, token: String, name: String) {
+        context.dataStore.edit {
+            it[Keys.partnerRepo] = repo.trim().removePrefix("https://github.com/").trim('/')
+            it[Keys.partnerToken] = token.trim()
+            it[Keys.userName] = name.trim()
+        }
+    }
+
+    suspend fun clearPartner() {
+        context.dataStore.edit { it.remove(Keys.partnerRepo); it.remove(Keys.partnerToken); it.remove(Keys.lastSync) }
+    }
+
+    suspend fun setLastSync(time: Long) {
+        context.dataStore.edit { it[Keys.lastSync] = time }
+    }
+
+    suspend fun setProteinGoal(grams: Int) {
+        context.dataStore.edit { it[Keys.proteinOverride] = grams }
     }
 
     suspend fun setNotificationEnabled(enabled: Boolean) {

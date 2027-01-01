@@ -96,7 +96,8 @@ fun StatsScreen(repo: Repository) {
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { Staggered(0) { CoachCard(repo) } }
+            item { Staggered(0) { ProteinCard(repo) } }
+            item { Staggered(1) { CoachCard(repo) } }
             item {
                 SoftCard {
                     Column(Modifier.padding(16.dp)) {

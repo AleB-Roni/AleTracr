@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import com.aleb.aletracr.notify.CalorieNotification
 import com.aleb.aletracr.ui.AppNav
 import com.aleb.aletracr.ui.theme.AleTracrTheme
@@ -19,6 +20,7 @@ class MainActivity : ComponentActivity() {
 
     /** Incremented each time the notification's "Mehr…" button opens the app. */
     private val quickAddRequests = mutableIntStateOf(0)
+    private val inviteCode = mutableStateOf<String?>(null)
 
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -33,7 +35,10 @@ class MainActivity : ComponentActivity() {
         maybeAskNotificationPermission(app)
         setContent {
             AleTracrTheme {
-                AppNav(app.repository, quickAddRequests.intValue, ::askNotificationPermission)
+                AppNav(
+                    app.repository, app.partners, quickAddRequests.intValue,
+                    inviteCode = inviteCode.value, onEnableNotification = ::askNotificationPermission,
+                )
             }
         }
     }
@@ -44,6 +49,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
+        intent?.data?.takeIf { it.scheme == "aletracr" && it.host == "join" }?.let { uri ->
+            inviteCode.value = uri.toString()
+        }
         if (intent?.getBooleanExtra(CalorieNotification.EXTRA_OPEN_QUICK_ADD, false) == true) {
             intent.removeExtra(CalorieNotification.EXTRA_OPEN_QUICK_ADD)
             quickAddRequests.intValue++

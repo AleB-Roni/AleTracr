@@ -2,6 +2,7 @@ package com.aleb.aletracr.ui
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -31,7 +32,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.aleb.aletracr.data.Meal
+import com.aleb.aletracr.data.PartnerRepository
 import com.aleb.aletracr.data.Repository
+import com.aleb.aletracr.ui.partner.PartnerScreen
 import com.aleb.aletracr.ui.add.AddFoodScreen
 import com.aleb.aletracr.ui.add.DishEditorScreen
 import com.aleb.aletracr.ui.add.QUICK_ADD_TAB
@@ -45,13 +48,25 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 private val tabs = listOf(
     Tab("diary", "Tagebuch", Icons.Filled.Book),
     Tab("stats", "Fortschritt", Icons.Filled.Insights),
+    Tab("partner", "Partner", Icons.Filled.Groups),
     Tab("settings", "Einstellungen", Icons.Filled.Settings),
 )
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AppNav(repo: Repository, quickAddRequest: Int = 0, onEnableNotification: () -> Unit = {}) {
+fun AppNav(
+    repo: Repository,
+    partners: PartnerRepository,
+    quickAddRequest: Int = 0,
+    inviteCode: String? = null,
+    onEnableNotification: () -> Unit = {},
+) {
     val nav = rememberNavController()
+
+    // aletracr://join?c=… (invite link) opens the partner tab with the code filled in.
+    LaunchedEffect(inviteCode) {
+        if (inviteCode != null) nav.navigate("partner") { launchSingleTop = true }
+    }
 
     // "Mehr…" in the notification opens the quick-add tab for the current meal.
     LaunchedEffect(quickAddRequest) {
@@ -101,6 +116,7 @@ fun AppNav(repo: Repository, quickAddRequest: Int = 0, onEnableNotification: () 
                 DiaryScreen(repo, onAddFood = { date, meal -> nav.navigate("add/$date/${meal.name}") })
             }
             composable("stats") { StatsScreen(repo) }
+            composable("partner") { PartnerScreen(repo, partners, inviteCode) }
             composable("dish/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
                 DishEditorScreen(repo, entry.arguments?.getLong("id") ?: 0L, onDone = { nav.popBackStack() })
             }

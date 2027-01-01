@@ -85,6 +85,7 @@ fun SettingsScreen(repo: Repository, onEnableNotification: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val live by repo.settingsRepo.settings.collectAsState(null)
+    val weightKg = repo.body.weights().collectAsState(emptyList()).value.lastOrNull()?.kg
     val s = live ?: run {
         Scaffold { }
         return
@@ -152,6 +153,7 @@ fun SettingsScreen(repo: Repository, onEnableNotification: () -> Unit = {}) {
                         Text("Makros ergeben $pct % (sollten 100 % sein)", color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall)
                     }
+                    ProteinGoalRow(s, weightKg) { g -> scope.launch { repo.settingsRepo.setProteinGoal(g) } }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         IntField(s.sugarGoalG, "Zucker max.", "g", Modifier.weight(1f)) { v -> update { it.copy(sugarGoalG = v) } }
                         IntField(s.fiberGoalG, "Ballaststoffe", "g", Modifier.weight(1f)) { v -> update { it.copy(fiberGoalG = v) } }
@@ -364,7 +366,7 @@ private fun Section(title: String, icon: ImageVector, content: @Composable Colum
 /** Number field that keeps its own text and reports valid values. */
 @Composable
 private fun IntField(value: Int, label: String, suffix: String, modifier: Modifier, onValid: (Int) -> Unit) {
-    var text by remember { mutableStateOf(value.toString()) }
+    var text by remember(value) { mutableStateOf(value.toString()) }
     NumberField(text, { t ->
         text = t.filter(Char::isDigit)
         text.toIntOrNull()?.takeIf { it > 0 }?.let(onValid)
@@ -468,4 +470,36 @@ private fun GoalCalculatorDialog(onDismiss: () -> Unit, onResult: (Int) -> Unit)
         confirmButton = { TextButton(enabled = result != null, onClick = { result?.let(onResult) }) { Text("Übernehmen") } },
         dismissButton = { OutlinedButton(onClick = onDismiss) { Text("Abbrechen") } },
     )
+}
+
+/** Protein goal: from the macro % split, a fixed value, or g per kg body weight. */
+@Composable
+private fun ProteinGoalRow(s: UserSettings, weightKg: Double?, onSet: (Int) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            "Eiweißziel: ${s.proteinGoalG.roundToInt()} g" + if (s.proteinGoalOverrideG > 0) " (fest)" else " (aus ${s.proteinPct} % der kcal)",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        if (weightKg != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(1.2, 1.6, 2.0, 2.2).forEach { f ->
+                    val g = (weightKg * f).roundToInt()
+                    FilterChip(
+                        selected = s.proteinGoalOverrideG == g,
+                        onClick = { onSet(g) },
+                        label = { Text("${"%.1f".format(java.util.Locale.GERMAN, f)} g/kg") },
+                    )
+                }
+            }
+            Text("Basis: ${"%.1f".format(java.util.Locale.GERMAN, weightKg)} kg · 1,2 = Alltag, 1,6–2,2 = Muskelaufbau/Diät",
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            Text("Tipp: Trage unter „Fortschritt“ dein Gewicht ein, dann kannst du das Ziel in g/kg wählen.",
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IntField(s.proteinGoalOverrideG.takeIf { it > 0 } ?: s.proteinGoalG.roundToInt(), "Eiweiß fest", "g", Modifier.weight(1f)) { onSet(it) }
+            if (s.proteinGoalOverrideG > 0) TextButton(onClick = { onSet(0) }) { Text("Aus %") }
+        }
+    }
 }

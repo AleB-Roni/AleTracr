@@ -656,7 +656,8 @@ private fun MealCard(
                 Column(Modifier.weight(1f)) {
                     Text(meal.label, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        if (entries.isEmpty()) "Noch nichts eingetragen" else "${entries.size} Einträge",
+                        if (entries.isEmpty()) "Noch nichts eingetragen"
+                        else "${entries.size} Einträge · ${entries.sumOf { it.protein }.gramText()} Eiweiß",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -737,7 +738,9 @@ private fun EntryRow(e: DiaryEntry, onClick: () -> Unit) {
                 }
                 Text(e.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
             }
-            val details = listOfNotNull(e.brand, e.amountGrams?.gramText(), e.note).joinToString(" · ")
+            val details = listOfNotNull(
+                e.brand, e.amountGrams?.gramText(), e.protein.takeIf { it >= 0.5 }?.let { "E ${it.gramText()}" }, e.note,
+            ).joinToString(" · ")
             if (details.isNotEmpty()) {
                 Text(
                     details, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,

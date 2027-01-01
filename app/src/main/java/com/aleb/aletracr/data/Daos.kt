@@ -28,6 +28,9 @@ interface DiaryDao {
     @Query("SELECT * FROM diary_entries WHERE date BETWEEN :from AND :to")
     suspend fun between(from: String, to: String): List<DiaryEntry>
 
+    @Query("SELECT * FROM diary_entries WHERE date BETWEEN :from AND :to ORDER BY date, createdAt")
+    fun entriesBetween(from: String, to: String): Flow<List<DiaryEntry>>
+
     @Query("SELECT COUNT(*) FROM diary_entries WHERE date = :date AND meal = :meal")
     suspend fun countFor(date: String, meal: Meal): Int
 

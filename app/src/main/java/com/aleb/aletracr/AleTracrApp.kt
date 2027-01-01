@@ -2,6 +2,7 @@ package com.aleb.aletracr
 
 import android.app.Application
 import com.aleb.aletracr.data.AppDatabase
+import com.aleb.aletracr.data.PartnerRepository
 import com.aleb.aletracr.data.Repository
 import com.aleb.aletracr.data.SettingsRepository
 import com.aleb.aletracr.notify.CalorieNotification
@@ -14,7 +15,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -25,13 +28,16 @@ import java.time.LocalDate
 class AleTracrApp : Application() {
     lateinit var repository: Repository
         private set
+    lateinit var partners: PartnerRepository
+        private set
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    @OptIn(ExperimentalCoroutinesApi::class)
+    @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
     override fun onCreate() {
         super.onCreate()
         repository = Repository(AppDatabase.create(this), SettingsRepository(this))
+        partners = PartnerRepository(this, repository)
 
         CalorieNotification.createChannel(this)
         Reminders.createChannel(this)
@@ -53,6 +59,17 @@ class AleTracrApp : Application() {
                 CalorieNotification.refresh(this@AleTracrApp, repository)
                 CalorieWidget.refresh(this@AleTracrApp)
             }
+        }
+        // Partner-Tracking: share changes a few seconds after the last edit.
+        appScope.launch {
+            combine(
+                repository.settingsRepo.settings.map { it.partnerConfigured to it.userName },
+                today.flatMapLatest { repository.diary.entriesFor(it) },
+                today.flatMapLatest { repository.body.waterFor(it) },
+            ) { cfg, entries, water -> Triple(cfg, entries.size + entries.sumOf { it.kcal }.toInt(), water) }
+                .distinctUntilChanged()
+                .debounce(8_000)
+                .collect { (cfg, _, _) -> if (cfg.first) runCatching { partners.sync() } }
         }
         // Re-schedule reminders whenever their settings change.
         appScope.launch {

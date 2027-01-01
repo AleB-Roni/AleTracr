@@ -35,6 +35,20 @@ Kalorien-Tracker für Android – ähnlich wie MyFitnessPal, mit **kostenloser K
 - **Smarte Erinnerungen**: Frühstück/Mittag/Abend nur, wenn noch nichts eingetragen ist; Wasser-Erinnerung
 - **Intervallfasten-Timer** (14/16/18 h) mit Benachrichtigung bei Ziel
 
+**Partner-Tracking** 👥
+- Mit einem Freund gemeinsam tracken: gegenseitig Kalorien, Eiweiß, Makros, Wasser und alle Mahlzeiten sehen
+  (heute, gestern, vorgestern) plus 7-Tage-Verlauf für Eiweiß und Kalorien
+- Kostenlos ohne eigenen Server: gespeichert in einem **privaten GitHub-Repo** (eine JSON-Datei pro Person)
+- Einrichtung einmalig: privates Repo + Fine-grained Token (nur dieses Repo, „Contents: Read and write“) →
+  in der App unter **Partner** verbinden → mit 👤+ Einladungscode an den Freund schicken
+- Synchronisiert automatisch nach jedem Eintrag, beim Öffnen und alle 30 Minuten im Hintergrund
+
+**Eiweiß im Detail** 💪
+- Tagesziel, g pro kg Körpergewicht, Anteil an den Kalorien, Ø 7 Tage, Tage mit erreichtem Ziel
+- Eiweiß pro Mahlzeit, 7-Tage-Diagramm, beste Eiweißquellen inkl. „g Eiweiß je 100 kcal“
+- Eiweiß bei jeder Mahlzeit und jedem Eintrag im Tagebuch
+- Eiweißziel fest in Gramm oder per Klick aus 1,2 / 1,6 / 2,0 / 2,2 g pro kg
+
 **Fortschritt**
 - 7-Tage-Diagramm, Gewichtsverlauf, **KI-Coach** mit Wochenanalyse und Tipps
 - **Health Connect**: Schritte & aktive Kalorien erhöhen das Tagesbudget
